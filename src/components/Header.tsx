@@ -1,4 +1,4 @@
-import { Menu, User, ShoppingCart } from "lucide-react";
+import { Menu, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useCartStore } from "@/stores/cartStore";
@@ -31,12 +31,7 @@ export function Header({ onMenuToggle }: HeaderProps) {
       </Link>
 
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="icon" className="text-foreground hover:bg-muted">
-          <User className="h-5 w-5" />
-          <span className="sr-only">Account</span>
-        </Button>
-        
-        <Button 
+        <Button
           variant="ghost" 
           size="icon" 
           className="relative text-foreground hover:bg-muted"
