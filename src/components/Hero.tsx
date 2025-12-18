@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 
 export function Hero() {
   return (
-    <section className="relative aspect-video max-h-[600px] hero-gradient flex items-center justify-center overflow-hidden">
+    <section className="relative w-full min-h-[50vh] md:min-h-[60vh] hero-gradient flex items-center justify-center overflow-hidden">
       {/* Subtle pattern overlay */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute inset-0" style={{
