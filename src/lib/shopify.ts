@@ -369,7 +369,14 @@ export async function createStorefrontCheckout(items: Array<{ variantId: string;
     throw new Error('No checkout URL returned from Shopify');
   }
 
+  // Parse the checkout URL and ensure it uses the correct Shopify domain
   const url = new URL(cart.checkoutUrl);
-  url.searchParams.set('channel', 'online_store');
-  return url.toString();
+  
+  // Replace any custom domain with the actual myshopify.com domain
+  // This fixes issues when stores have custom domains that may not be properly configured
+  const pathAndSearch = url.pathname + url.search;
+  const correctUrl = new URL(`https://${SHOPIFY_STORE_PERMANENT_DOMAIN}${pathAndSearch}`);
+  correctUrl.searchParams.set('channel', 'online_store');
+  
+  return correctUrl.toString();
 }
