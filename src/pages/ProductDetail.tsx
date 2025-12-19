@@ -4,8 +4,14 @@ import { Layout } from "@/components/Layout";
 import { fetchProductByHandle, ShopifyProduct } from "@/lib/shopify";
 import { useCartStore, CartItem } from "@/stores/cartStore";
 import { Button } from "@/components/ui/button";
-import { Loader2, ArrowLeft, Plus, Minus, ShoppingCart } from "lucide-react";
+import { Loader2, ArrowLeft, Plus, Minus, ShoppingCart, Heart } from "lucide-react";
 import { toast } from "sonner";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 
 export default function ProductDetail() {
   const { handle } = useParams<{ handle: string }>();
@@ -90,19 +96,56 @@ export default function ProductDetail() {
 
   const images = product.images.edges;
 
+  // Parse description into structured sections if possible
+  const parseDescription = (desc: string) => {
+    const sections: { label: string; value: string }[] = [];
+    
+    // Common patterns in product descriptions
+    const patterns = [
+      { key: 'Product Name:', label: 'Product Name' },
+      { key: 'Package Contains:', label: 'Package Contents' },
+      { key: 'Material:', label: 'Material' },
+      { key: 'Color:', label: 'Color' },
+      { key: 'Combo:', label: 'Package' },
+      { key: 'LBH:', label: 'Dimensions' },
+      { key: 'Weight:', label: 'Weight' },
+      { key: 'Product Dimension:', label: 'Dimensions' },
+    ];
+
+    let remainingDesc = desc;
+    patterns.forEach(({ key, label }) => {
+      const idx = remainingDesc.indexOf(key);
+      if (idx !== -1) {
+        const nextKeyIdx = patterns
+          .map(p => remainingDesc.indexOf(p.key, idx + key.length))
+          .filter(i => i > idx)
+          .sort((a, b) => a - b)[0] || remainingDesc.length;
+        
+        const value = remainingDesc.substring(idx + key.length, nextKeyIdx).trim();
+        if (value) {
+          sections.push({ label, value });
+        }
+      }
+    });
+
+    return sections;
+  };
+
+  const descriptionSections = product.description ? parseDescription(product.description) : [];
+
   return (
     <Layout>
       <div className="container py-8">
         {/* Breadcrumb */}
         <Link 
-          to="/" 
-          className="inline-flex items-center text-muted-foreground hover:text-foreground mb-6 transition-colors"
+          to="/products" 
+          className="inline-flex items-center text-muted-foreground hover:text-foreground mb-6 transition-colors text-sm"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back to products
         </Link>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16">
           {/* Images */}
           <div className="space-y-4">
             <div className="aspect-square bg-muted rounded-lg overflow-hidden">
@@ -120,13 +163,13 @@ export default function ProductDetail() {
             </div>
             
             {images.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto">
+              <div className="flex gap-2 overflow-x-auto pb-2">
                 {images.map((img, idx) => (
                   <button
                     key={idx}
                     onClick={() => setActiveImage(idx)}
-                    className={`w-20 h-20 rounded-md overflow-hidden flex-shrink-0 border-2 transition-colors ${
-                      idx === activeImage ? 'border-primary' : 'border-transparent'
+                    className={`w-16 h-16 md:w-20 md:h-20 rounded-md overflow-hidden flex-shrink-0 border-2 transition-all ${
+                      idx === activeImage ? 'border-primary ring-2 ring-primary/20' : 'border-border hover:border-primary/50'
                     }`}
                   >
                     <img
@@ -142,15 +185,20 @@ export default function ProductDetail() {
 
           {/* Details */}
           <div className="space-y-6">
-            <div>
-              <h1 className="text-2xl md:text-3xl font-heading font-semibold text-foreground mb-2">
-                {product.title}
-              </h1>
-              
-              <p className="text-2xl font-bold text-foreground">
-                {currentVariant?.price.currencyCode}{' '}
-                {parseFloat(currentVariant?.price.amount || '0').toFixed(2)}
-              </p>
+            {/* Title and Wishlist */}
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h1 className="text-2xl md:text-3xl font-heading font-semibold text-foreground">
+                  {product.title}
+                </h1>
+                <p className="text-xl md:text-2xl font-bold text-foreground mt-2">
+                  {currentVariant?.price.currencyCode}{' '}
+                  {parseFloat(currentVariant?.price.amount || '0').toFixed(2)}
+                </p>
+              </div>
+              <Button variant="ghost" size="icon" className="flex-shrink-0">
+                <Heart className="h-5 w-5" />
+              </Button>
             </div>
 
             {/* Variants */}
@@ -187,52 +235,87 @@ export default function ProductDetail() {
               </div>
             )}
 
-            {/* Quantity */}
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-2">
-                Quantity
-              </label>
-              <div className="flex items-center gap-3">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                >
-                  <Minus className="h-4 w-4" />
-                </Button>
-                <span className="w-12 text-center font-medium">{quantity}</span>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setQuantity(quantity + 1)}
-                >
-                  <Plus className="h-4 w-4" />
-                </Button>
+            {/* Quantity and Add to Cart */}
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-2">
+                  Quantity
+                </label>
+                <div className="flex items-center">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="rounded-r-none h-11 w-11"
+                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                  >
+                    <Minus className="h-4 w-4" />
+                  </Button>
+                  <div className="h-11 w-14 flex items-center justify-center border-y border-border bg-background">
+                    <span className="font-medium">{quantity}</span>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="rounded-l-none h-11 w-11"
+                    onClick={() => setQuantity(quantity + 1)}
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
+
+              <Button
+                onClick={handleAddToCart}
+                size="lg"
+                className="w-full h-12"
+                disabled={!currentVariant?.availableForSale}
+              >
+                <Plus className="mr-2 h-5 w-5" />
+                {currentVariant?.availableForSale ? "Add to Cart" : "Out of Stock"}
+              </Button>
             </div>
 
-            {/* Add to Cart */}
-            <Button
-              onClick={handleAddToCart}
-              size="lg"
-              className="w-full"
-              disabled={!currentVariant?.availableForSale}
-            >
-              <Plus className="mr-2 h-5 w-5" />
-              {currentVariant?.availableForSale ? "Add to Cart" : "Out of Stock"}
-            </Button>
-
-            {/* Description */}
-            {product.description && (
-              <div className="pt-6 border-t border-border">
-                <h3 className="font-heading font-medium text-foreground mb-3">
+            {/* Accordion Sections */}
+            <Accordion type="single" collapsible className="w-full border-t border-border pt-4">
+              <AccordionItem value="description" className="border-b border-border">
+                <AccordionTrigger className="text-sm font-medium uppercase tracking-wide hover:no-underline py-4">
                   Description
-                </h3>
-                <p className="text-muted-foreground leading-relaxed">
-                  {product.description}
-                </p>
-              </div>
-            )}
+                </AccordionTrigger>
+                <AccordionContent className="text-muted-foreground leading-relaxed pb-4">
+                  {product.description || "No description available."}
+                </AccordionContent>
+              </AccordionItem>
+
+              {descriptionSections.length > 0 && (
+                <AccordionItem value="details" className="border-b border-border">
+                  <AccordionTrigger className="text-sm font-medium uppercase tracking-wide hover:no-underline py-4">
+                    Product Details
+                  </AccordionTrigger>
+                  <AccordionContent className="pb-4">
+                    <dl className="space-y-2">
+                      {descriptionSections.map((section, idx) => (
+                        <div key={idx} className="flex gap-2">
+                          <dt className="text-muted-foreground font-medium min-w-[120px]">
+                            {section.label}:
+                          </dt>
+                          <dd className="text-foreground">{section.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </AccordionContent>
+                </AccordionItem>
+              )}
+
+              <AccordionItem value="shipping" className="border-b border-border">
+                <AccordionTrigger className="text-sm font-medium uppercase tracking-wide hover:no-underline py-4">
+                  Shipping & Returns
+                </AccordionTrigger>
+                <AccordionContent className="text-muted-foreground leading-relaxed pb-4">
+                  <p className="mb-2">Free shipping on orders over ₹999.</p>
+                  <p>Returns accepted within 7 days of delivery. Items must be unused and in original packaging.</p>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           </div>
         </div>
       </div>
