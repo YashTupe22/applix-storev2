@@ -4,7 +4,7 @@ import { Layout } from "@/components/Layout";
 import { fetchProductByHandle, ShopifyProduct } from "@/lib/shopify";
 import { useCartStore, CartItem } from "@/stores/cartStore";
 import { Button } from "@/components/ui/button";
-import { Loader2, ArrowLeft, Plus, Minus, ShoppingCart, Heart } from "lucide-react";
+import { Loader2, ArrowLeft, Plus, Minus, Heart } from "lucide-react";
 import { toast } from "sonner";
 import {
   Accordion,
@@ -12,6 +12,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { ProductImageGallery } from "@/components/ProductImageGallery";
 
 export default function ProductDetail() {
   const { handle } = useParams<{ handle: string }>();
@@ -19,7 +20,6 @@ export default function ProductDetail() {
   const [loading, setLoading] = useState(true);
   const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
-  const [activeImage, setActiveImage] = useState(0);
   
   const addItem = useCartStore((state) => state.addItem);
   const setCartOpen = useCartStore((state) => state.setOpen);
@@ -147,41 +147,7 @@ export default function ProductDetail() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16">
           {/* Images */}
-          <div className="space-y-4">
-            <div className="aspect-square bg-muted rounded-lg overflow-hidden">
-              {images[activeImage]?.node ? (
-                <img
-                  src={images[activeImage].node.url}
-                  alt={images[activeImage].node.altText || product.title}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-                  <ShoppingCart className="h-16 w-16" />
-                </div>
-              )}
-            </div>
-            
-            {images.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto pb-2">
-                {images.map((img, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setActiveImage(idx)}
-                    className={`w-16 h-16 md:w-20 md:h-20 rounded-md overflow-hidden flex-shrink-0 border-2 transition-all ${
-                      idx === activeImage ? 'border-primary ring-2 ring-primary/20' : 'border-border hover:border-primary/50'
-                    }`}
-                  >
-                    <img
-                      src={img.node.url}
-                      alt={img.node.altText || `${product.title} ${idx + 1}`}
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <ProductImageGallery images={images} productTitle={product.title} />
 
           {/* Details */}
           <div className="space-y-6">
