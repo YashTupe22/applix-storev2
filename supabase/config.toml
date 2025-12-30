@@ -1,1 +1,4 @@
 project_id = "ppxzwooerpigywodolnj"
+
+[functions.shiprocket-checkout]
+verify_jwt = false
