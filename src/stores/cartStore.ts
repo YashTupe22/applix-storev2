@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { ShopifyProduct, createStorefrontCheckout } from '@/lib/shopify';
+import { ShopifyProduct } from '@/lib/shopify';
+import { supabase } from '@/integrations/supabase/client';
 
 export interface CartItem {
   product: ShopifyProduct;
@@ -32,7 +33,7 @@ interface CartStore {
   setCheckoutUrl: (url: string) => void;
   setLoading: (loading: boolean) => void;
   setOpen: (open: boolean) => void;
-  createCheckout: () => Promise<void>;
+  createCheckout: () => Promise<{ token: string; orderData: any; subTotal: number } | null>;
 }
 
 export const useCartStore = create<CartStore>()(
@@ -90,15 +91,30 @@ export const useCartStore = create<CartStore>()(
       setOpen: (isOpen) => set({ isOpen }),
 
       createCheckout: async () => {
-        const { items, setLoading, setCheckoutUrl } = get();
-        if (items.length === 0) return;
+        const { items, setLoading } = get();
+        if (items.length === 0) return null;
 
         setLoading(true);
         try {
-          const checkoutUrl = await createStorefrontCheckout(
-            items.map(item => ({ variantId: item.variantId, quantity: item.quantity }))
-          );
-          setCheckoutUrl(checkoutUrl);
+          // Format items for Shiprocket
+          const shiprocketItems = items.map(item => ({
+            name: item.product.node.title,
+            sku: item.variantId.replace('gid://shopify/ProductVariant/', ''),
+            units: item.quantity,
+            selling_price: parseFloat(item.price.amount),
+          }));
+
+          const { data, error } = await supabase.functions.invoke('shiprocket-checkout', {
+            body: { items: shiprocketItems }
+          });
+
+          if (error) {
+            console.error('Failed to create Shiprocket checkout:', error);
+            throw error;
+          }
+
+          console.log('Shiprocket checkout created:', data);
+          return data;
         } catch (error) {
           console.error('Failed to create checkout:', error);
           throw error;

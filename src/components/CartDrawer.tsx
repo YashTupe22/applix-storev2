@@ -6,8 +6,10 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { ShoppingCart, Minus, Plus, Trash2, ExternalLink, Loader2 } from "lucide-react";
+import { ShoppingCart, Minus, Plus, Trash2, CreditCard, Loader2 } from "lucide-react";
 import { useCartStore } from "@/stores/cartStore";
+import { toast } from "sonner";
+import { useState } from "react";
 
 export function CartDrawer() {
   const { 
@@ -17,22 +19,32 @@ export function CartDrawer() {
     setOpen,
     updateQuantity, 
     removeItem, 
-    createCheckout 
+    createCheckout,
+    clearCart
   } = useCartStore();
+  
+  const [checkoutData, setCheckoutData] = useState<{ token: string; orderData: any } | null>(null);
   
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
   const totalPrice = items.reduce((sum, item) => sum + (parseFloat(item.price.amount) * item.quantity), 0);
-  const currencyCode = items[0]?.price.currencyCode || 'USD';
+  const currencyCode = items[0]?.price.currencyCode || 'INR';
 
   const handleCheckout = async () => {
     try {
-      await createCheckout();
-      const checkoutUrl = useCartStore.getState().checkoutUrl;
-      if (checkoutUrl) {
-        window.open(checkoutUrl, '_blank');
+      const data = await createCheckout();
+      if (data) {
+        setCheckoutData(data);
+        toast.success('Checkout ready!', {
+          description: 'Shiprocket checkout has been initialized. You can now proceed with payment.',
+        });
+        // For now, show success - in production, you would integrate Shiprocket's checkout widget here
+        console.log('Shiprocket checkout data:', data);
       }
     } catch (error) {
       console.error('Checkout failed:', error);
+      toast.error('Checkout failed', {
+        description: 'There was an error creating your checkout. Please try again.',
+      });
     }
   };
 
@@ -84,7 +96,7 @@ export function CartDrawer() {
                           </p>
                         )}
                         <p className="font-semibold text-foreground mt-2">
-                          {item.price.currencyCode} {parseFloat(item.price.amount).toFixed(2)}
+                          ₹{parseFloat(item.price.amount).toFixed(2)}
                         </p>
                       </div>
                       
@@ -128,7 +140,7 @@ export function CartDrawer() {
                 <div className="flex justify-between items-center">
                   <span className="text-lg font-heading font-medium">Total</span>
                   <span className="text-xl font-bold text-foreground">
-                    {currencyCode} {totalPrice.toFixed(2)}
+                    ₹{totalPrice.toFixed(2)}
                   </span>
                 </div>
                 
@@ -141,15 +153,21 @@ export function CartDrawer() {
                   {isLoading ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Creating Checkout...
+                      Processing...
                     </>
                   ) : (
                     <>
-                      <ExternalLink className="w-4 h-4 mr-2" />
-                      Checkout
+                      <CreditCard className="w-4 h-4 mr-2" />
+                      Checkout with Shiprocket
                     </>
                   )}
                 </Button>
+                
+                {checkoutData && (
+                  <p className="text-xs text-center text-muted-foreground">
+                    Powered by Shiprocket Checkout
+                  </p>
+                )}
               </div>
             </>
           )}
