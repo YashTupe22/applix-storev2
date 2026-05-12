@@ -32,7 +32,6 @@ interface CartStore {
   setCheckoutUrl: (url: string) => void;
   setLoading: (loading: boolean) => void;
   setOpen: (open: boolean) => void;
-  createCheckout: () => Promise<{ token: string; orderData: any; subTotal: number } | null>;
 }
 
 export const useCartStore = create<CartStore>()(
