@@ -3,7 +3,7 @@ import { toast } from "sonner";
 const SHOPIFY_API_VERSION = '2025-07';
 const SHOPIFY_STORE_PERMANENT_DOMAIN = 'xmr7hg-wb.myshopify.com';
 const SHOPIFY_STOREFRONT_URL = `https://${SHOPIFY_STORE_PERMANENT_DOMAIN}/api/${SHOPIFY_API_VERSION}/graphql.json`;
-const SHOPIFY_STOREFRONT_TOKEN = 'cf3d69207fe2a484ea025da4a5e7683f';
+const SHOPIFY_STOREFRONT_TOKEN = 'f27761d684ef03ca05878a74b15280ba';
 
 export interface ShopifyProduct {
   node: {
