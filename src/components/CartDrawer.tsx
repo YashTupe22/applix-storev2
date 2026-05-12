@@ -6,45 +6,41 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { ShoppingCart, Minus, Plus, Trash2, CreditCard, Loader2 } from "lucide-react";
+import { ShoppingCart, Minus, Plus, Trash2, ExternalLink, Loader2 } from "lucide-react";
 import { useCartStore } from "@/stores/cartStore";
+import { createStorefrontCheckout } from "@/lib/shopify";
 import { toast } from "sonner";
 import { useState } from "react";
 
 export function CartDrawer() {
-  const { 
-    items, 
-    isLoading, 
+  const {
+    items,
     isOpen,
     setOpen,
-    updateQuantity, 
-    removeItem, 
-    createCheckout,
-    clearCart
+    updateQuantity,
+    removeItem,
   } = useCartStore();
-  
-  const [checkoutData, setCheckoutData] = useState<{ token: string; orderData: any } | null>(null);
-  
+
+  const [isLoading, setIsLoading] = useState(false);
+
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
   const totalPrice = items.reduce((sum, item) => sum + (parseFloat(item.price.amount) * item.quantity), 0);
-  const currencyCode = items[0]?.price.currencyCode || 'INR';
 
   const handleCheckout = async () => {
+    setIsLoading(true);
     try {
-      const data = await createCheckout();
-      if (data) {
-        setCheckoutData(data);
-        toast.success('Checkout ready!', {
-          description: 'Shiprocket checkout has been initialized. You can now proceed with payment.',
-        });
-        // For now, show success - in production, you would integrate Shiprocket's checkout widget here
-        console.log('Shiprocket checkout data:', data);
-      }
+      const checkoutUrl = await createStorefrontCheckout(
+        items.map((i) => ({ variantId: i.variantId, quantity: i.quantity }))
+      );
+      window.open(checkoutUrl, '_blank');
+      setOpen(false);
     } catch (error) {
       console.error('Checkout failed:', error);
       toast.error('Checkout failed', {
         description: 'There was an error creating your checkout. Please try again.',
       });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -57,7 +53,7 @@ export function CartDrawer() {
             {totalItems === 0 ? "Your cart is empty" : `${totalItems} item${totalItems !== 1 ? 's' : ''} in your cart`}
           </SheetDescription>
         </SheetHeader>
-        
+
         <div className="flex flex-col flex-1 pt-6 min-h-0">
           {items.length === 0 ? (
             <div className="flex-1 flex items-center justify-center">
@@ -71,7 +67,6 @@ export function CartDrawer() {
             </div>
           ) : (
             <>
-              {/* Scrollable items area */}
               <div className="flex-1 overflow-y-auto pr-2 min-h-0">
                 <div className="space-y-4">
                   {items.map((item) => (
@@ -85,7 +80,7 @@ export function CartDrawer() {
                           />
                         )}
                       </div>
-                      
+
                       <div className="flex-1 min-w-0">
                         <h4 className="font-medium text-foreground text-sm line-clamp-2">
                           {item.product.node.title}
@@ -99,7 +94,7 @@ export function CartDrawer() {
                           ₹{parseFloat(item.price.amount).toFixed(2)}
                         </p>
                       </div>
-                      
+
                       <div className="flex flex-col items-end gap-2 flex-shrink-0">
                         <Button
                           variant="ghost"
@@ -109,7 +104,7 @@ export function CartDrawer() {
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
-                        
+
                         <div className="flex items-center gap-1">
                           <Button
                             variant="outline"
@@ -134,8 +129,7 @@ export function CartDrawer() {
                   ))}
                 </div>
               </div>
-              
-              {/* Fixed checkout section */}
+
               <div className="flex-shrink-0 space-y-4 pt-4 border-t border-border mt-4">
                 <div className="flex justify-between items-center">
                   <span className="text-lg font-heading font-medium">Total</span>
@@ -143,10 +137,10 @@ export function CartDrawer() {
                     ₹{totalPrice.toFixed(2)}
                   </span>
                 </div>
-                
-                <Button 
+
+                <Button
                   onClick={handleCheckout}
-                  className="w-full" 
+                  className="w-full"
                   size="lg"
                   disabled={items.length === 0 || isLoading}
                 >
@@ -157,17 +151,11 @@ export function CartDrawer() {
                     </>
                   ) : (
                     <>
-                      <CreditCard className="w-4 h-4 mr-2" />
-                      Checkout with Shiprocket
+                      <ExternalLink className="w-4 h-4 mr-2" />
+                      Checkout with Shopify
                     </>
                   )}
                 </Button>
-                
-                {checkoutData && (
-                  <p className="text-xs text-center text-muted-foreground">
-                    Powered by Shiprocket Checkout
-                  </p>
-                )}
               </div>
             </>
           )}
