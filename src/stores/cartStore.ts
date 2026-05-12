@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { ShopifyProduct } from '@/lib/shopify';
-import { supabase } from '@/integrations/supabase/client';
 
 export interface CartItem {
   product: ShopifyProduct;
@@ -33,7 +32,6 @@ interface CartStore {
   setCheckoutUrl: (url: string) => void;
   setLoading: (loading: boolean) => void;
   setOpen: (open: boolean) => void;
-  createCheckout: () => Promise<{ token: string; orderData: any; subTotal: number } | null>;
 }
 
 export const useCartStore = create<CartStore>()(
@@ -89,39 +87,6 @@ export const useCartStore = create<CartStore>()(
       setCheckoutUrl: (checkoutUrl) => set({ checkoutUrl }),
       setLoading: (isLoading) => set({ isLoading }),
       setOpen: (isOpen) => set({ isOpen }),
-
-      createCheckout: async () => {
-        const { items, setLoading } = get();
-        if (items.length === 0) return null;
-
-        setLoading(true);
-        try {
-          // Format items for Shiprocket
-          const shiprocketItems = items.map(item => ({
-            name: item.product.node.title,
-            sku: item.variantId.replace('gid://shopify/ProductVariant/', ''),
-            units: item.quantity,
-            selling_price: parseFloat(item.price.amount),
-          }));
-
-          const { data, error } = await supabase.functions.invoke('shiprocket-checkout', {
-            body: { items: shiprocketItems }
-          });
-
-          if (error) {
-            console.error('Failed to create Shiprocket checkout:', error);
-            throw error;
-          }
-
-          console.log('Shiprocket checkout created:', data);
-          return data;
-        } catch (error) {
-          console.error('Failed to create checkout:', error);
-          throw error;
-        } finally {
-          setLoading(false);
-        }
-      }
     }),
     {
       name: 'applix-cart',
